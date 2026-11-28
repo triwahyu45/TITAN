@@ -14,31 +14,7 @@ Derived from `S`, `T`, `TrackSampler`, `TRACKS`, and `CompetitionTracker` in `ro
 
 ### Default Physical Parameters (`defaultPhysics`)
 | Parameter | Value | Parameter | Value |
-|### 4. Exact Mathematical Invariance Transfer (`RPM Multiply` Scaling)
-- Scaling `rpmMultiplierX10` from `M0` (e.g. `11` = `1.1x`) to `M1` (`r = M0 / M1`) preserves closed-loop trajectory physics when **both** Plan and LQR are scaled:
-  - `SA *= r`, `SB *= r`, `L *= r`, `R *= r`, `defaultSpeed *= r`
-  - `LQR.Q1 *= r^2`, `LQR.Q2 *= r^2`, `LQR.Max *= r`, `LQR.Min *= r` (keeping `Q0=0, Tf=0, DT=2`).
-- **Offline Local Simulator Mirror (`LF Ichibot/local_simulator/`)**: Pure Node HTTP server (`server.mjs`) serving mirrored Next.js static chunks + `tracks/` + `competition.json` with local `/api/local/bootstrap` injecting `ichibot-simulator-v1` into `localStorage` and stubbing `/api/simulator/competition/submit` locally.
-
----|### 4. Exact Mathematical Invariance Transfer (`RPM Multiply` Scaling)
-- Scaling `rpmMultiplierX10` from `M0` (e.g. `11` = `1.1x`) to `M1` (`r = M0 / M1`) preserves closed-loop trajectory physics when **both** Plan and LQR are scaled:
-  - `SA *= r`, `SB *= r`, `L *= r`, `R *= r`, `defaultSpeed *= r`
-  - `LQR.Q1 *= r^2`, `LQR.Q2 *= r^2`, `LQR.Max *= r`, `LQR.Min *= r` (keeping `Q0=0, Tf=0, DT=2`).
-- **Offline Local Simulator Mirror (`LF Ichibot/local_simulator/`)**: Pure Node HTTP server (`server.mjs`) serving mirrored Next.js static chunks + `tracks/` + `competition.json` with local `/api/local/bootstrap` injecting `ichibot-simulator-v1` into `localStorage` and stubbing `/api/simulator/competition/submit` locally.
-
----|### 4. Exact Mathematical Invariance Transfer (`RPM Multiply` Scaling)
-- Scaling `rpmMultiplierX10` from `M0` (e.g. `11` = `1.1x`) to `M1` (`r = M0 / M1`) preserves closed-loop trajectory physics when **both** Plan and LQR are scaled:
-  - `SA *= r`, `SB *= r`, `L *= r`, `R *= r`, `defaultSpeed *= r`
-  - `LQR.Q1 *= r^2`, `LQR.Q2 *= r^2`, `LQR.Max *= r`, `LQR.Min *= r` (keeping `Q0=0, Tf=0, DT=2`).
-- **Offline Local Simulator Mirror (`LF Ichibot/local_simulator/`)**: Pure Node HTTP server (`server.mjs`) serving mirrored Next.js static chunks + `tracks/` + `competition.json` with local `/api/local/bootstrap` injecting `ichibot-simulator-v1` into `localStorage` and stubbing `/api/simulator/competition/submit` locally.
-
----|### 4. Exact Mathematical Invariance Transfer (`RPM Multiply` Scaling)
-- Scaling `rpmMultiplierX10` from `M0` (e.g. `11` = `1.1x`) to `M1` (`r = M0 / M1`) preserves closed-loop trajectory physics when **both** Plan and LQR are scaled:
-  - `SA *= r`, `SB *= r`, `L *= r`, `R *= r`, `defaultSpeed *= r`
-  - `LQR.Q1 *= r^2`, `LQR.Q2 *= r^2`, `LQR.Max *= r`, `LQR.Min *= r` (keeping `Q0=0, Tf=0, DT=2`).
-- **Offline Local Simulator Mirror (`LF Ichibot/local_simulator/`)**: Pure Node HTTP server (`server.mjs`) serving mirrored Next.js static chunks + `tracks/` + `competition.json` with local `/api/local/bootstrap` injecting `ichibot-simulator-v1` into `localStorage` and stubbing `/api/simulator/competition/submit` locally.
-
----|
+| :--- | :--- | :--- | :--- |
 | `massKg` | `0.39 kg` | `iz` | `0.0037 * massKg` (`0.001443 kg·m²`) |
 | `batteryV` | `12.0 V` | `batteryRintOhm` | `0.15 Ω` |
 | `motorStallTorqueKgCm` | `0.8 kg·cm` | `motorNoLoadRpm` | `2856 RPM` |
@@ -137,3 +113,32 @@ Derived from `S`, `T`, `TrackSampler`, `TRACKS`, and `CompetitionTracker` in `ro
      - Start pose jitter: `±0.75 mm` X/Y and `±0.3°` heading
      - `sensorNoise`: `0.04` (`±120` ADC counts) per sensor read
    - **Fast Verification Shortcut**: Instead of running 100+ blind Monte Carlo seeds on every candidate, test the **16 deterministic extreme corners** of these 6 factors first (`CORNER_16`), then confirm on `UNSEEN_200` + `openpyxl` Excel round-trip.
+
+---
+
+## 4. Native C++17 & CUDA GPU Simulator Acceleration & High-Speed Control Findings
+
+### Verified Speedup & Parity (RTX 3050 SM 8.6 + 16-Core CPU)
+| Engine | Speed | Real-Time Factor | Parity vs Web JS (`f3455ebd8e7291ed.js`) |
+| :--- | :---: | :---: | :--- |
+| Node.js (16 workers) | `~28.3 ms/sim` | `~1,020×` | Reference |
+| Native C++17 OpenMP (`/O2 /fp:precise`) | `~5.25 ms/sim` | `~5,570×` | **100% Bit-Identical** (`0.00 ms`, `0.0 mm` diff) |
+| **CUDA FP64 (`nvcc -O3 -arch=sm_86`)** | `~5.34 ms/sim` | `~5,426×` | **100% Bit-Identical** (`0.00 ms`, `0.0 mm` diff) |
+| **CUDA FP32 (`nvcc -O3 -arch=sm_86`)** | **`~0.75 ms/sim`** (`1,334 sims/s`) | **`~38,622×`** | Statistical match (`avg 0.00s` diff, pass rate `±0.4%`); always re-verify winners on FP64 |
+
+- **Two-Tier GPU Optimization Workflow**: Run parallel candidate batches (`64 candidates × 16 seeds = 1,024 threads`, `~0.8–1.2 s/launch`) in CUDA FP32, then verify every exported finalist on **CUDA FP64** (`N = 200` unseen seeds) before generating `.xlsx`.
+- **C++/CUDA FSM Parity Pitfall**: `afterBrake()`, `afterFan()`, and `afterSpeedA()` must invoke `stepDelay()`/`stepSpeedA()`/`stepSpeedB()` immediately on phase entry (not yield `0.5 ms` first), and snapshot capture must occur *after* updating `fwWake`.
+
+### Verified High-Speed Control & Route Findings
+1. **`LQR + RPM Control ON (1.8x)` Beats `PID + Raw PWM (RPM OFF)`**:
+   - Although `PID + Raw PWM` removes the RPM PI loop lag on isolated tight segments (e.g. start zigzags), full-track closed-loop speed is significantly slower and less consistent because battery voltage sag (`R_int = 0.15 Ω`), gear drag, and `±1%` motor gain variation go uncompensated.
+   - `LQR + RPM Control ON` (`RPM Multiply = 1.8x`, `Throttle = Off (0)`, `dT = 1 mS`, `Tf = 0 mS`, `Max = 255`) cut a `30`-index `Kompetisi Ichibot #1` plan from `28.67 s` down to **`24.00–24.03 s` (FP64 verified, `-4.64 s`)**.
+2. **`Throttle = Off (0)` + `dT = 1 mS`**:
+   - Disabling `Throttle` eliminates the 50% `SA` ramp-up penalty at every `TA` entry.
+   - Lowering `LQR dT` from `2 mS` (`333 Hz`) to `1 mS` (`500 Hz`) tightens high-speed steering authority and RPM tick cadence.
+3. **Blind Micro-Splitting Pitfall (`rpmResync()` Stall)**:
+   - Every new index entry calls `afterBrake()` -> `resetEncoders()` -> `rpmResync()`, which **zeroes `rpmSumL = rpmSumR = 0`** (the RPM PI integrator) AND `afterFan()` zeroes `errPos = 0, maskShift = 0`.
+   - Blindly splitting long `RUN_MODE = 1/2` or curved segments into many `sensor_type = 0` sub-indexes causes repeated integrator stalls and edge-lock resets; prefer **built-in 2-stage `SA/TA + SB/TB`** inside existing indexes or manual curvature-aligned route design.
+4. **Live Web Physics Parity Check**:
+   - Before long optimization runs, verify the live simulator chunk hash (`f3455ebd8e7291ed.js` for physics/runner, `c23157d22cc921ff.js` for firmware/OLED) against the local copy so simulator updates never invalidate offline results.
+   - Legal OLED limits verified in `c23157d22cc921ff.js`: `rpmMultiplierX10 ∈ [5, 50]` (`0.5x–5.0x`), `throttleMode ∈ [0, 3]`, `LQR Q0/Q1/Q2 ∈ [0..99999]`, `R ∈ [1..9999]`, `Tf ∈ [0..200]`, `dT ∈ [1..1000]`, `Max/Min ∈ [0..255]`.
