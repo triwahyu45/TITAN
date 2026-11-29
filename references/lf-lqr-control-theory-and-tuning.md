@@ -37,7 +37,7 @@ Only the ratios matter, so fix `R` (e.g. 10) and search `(Kp, zeta)` log-uniform
 | Quantity | Value |
 | :--- | :--- |
 | Wheel speed per `SA` unit | `0.0125 * m` m/s (38 mm wheel) — 1 unit = 1/9.549 rev/s |
-| Motor saturation (v_max 4.74 m/s) | `SA_sat ≈ 379 / m` -> **211 at 1.8x** (higher `SA` is wasted) |
+| Motor saturation (v_max 4.74 m/s @ 38mm) | Steady-state `SA_sat ≈ 379 / m`, **BUT `SA=255` IS STILL VALUABLE** during transient acceleration (keeps PI error `ref - n` large so PWM stays pinned at `255` longer). Never cap `saSatCap = 379/m`; allow `SA` up to `255`. |
 | Steering gain (quasi-static) | `ω ≈ 0.2009 * m * out` rad/s (diff = 2.7·out, track 0.168 m) |
 | Max cornering speed | `v = sqrt(mu*g*R)`, `tireMu=1.3` |
 
@@ -85,3 +85,46 @@ This search is episodic derivative-free policy optimization (ES-style). Treat it
 ## 9. Free GPU offload (Kaggle CLI)
 
 `pip install kaggle`, place the API token file under the user `.kaggle` folder (never commit or paste it), then `kaggle datasets create|version -p <dir> -r zip`, `kaggle kernels push -p <dir>`, `kaggle kernels status <owner/slug>`, `kaggle kernels output`. Compile with the detected compute capability (`nvidia-smi --query-gpu=compute_cap`), pin each worker with `CUDA_VISIBLE_DEVICES`. Kernel title should slug to the kernel id to avoid a warning.
+
+## 10. Complete Legal OLED & Plan Reference (Ichibot Ultimate 5 Max)
+
+Verified directly from simulator firmware & UI source:
+- **OLED `Motor DC`**:
+  - `enableRpm` (`On` / `Off`): `On` uses PI encoder control (`rpmTick` runs at `LQR.DT` during `followLine`, `5 ms` during open-loop `action`); `Off` sends direct PWM at 1000 Hz (`DT=1`) with zero PI lag (test locally against `±1%` motor gain noise).
+  - `rpmMultiplierX10`: **`5..50` (`0.5x–5.0x`)**.
+  - `throttleMode`: `0=Off` (always fastest; no soft-start ramp), `1=Slow`, `2=Medium`, `3=Fast`.
+- **OLED `Encoder`**:
+  - `wheelDiameterMm`: **`1..60 mm`** (changes physical `rw = wd/2000`; `38mm` ~4.44 m/s, `46mm` ~5.24 m/s, `54–60mm` ~5.88–6.4+ m/s).
+  - `wheelbaseMm`: **`1..200 mm`** (changes `halfTrack = wb/2000` while inertia `iz = 0.0037*m` stays fixed → **`200 mm`** gives fastest yaw snap!).
+  - `encoderPpr`: **`1..500`** (`500` minimizes discrete quantization jitter in `rpmWheel()`).
+- **OLED `LQR 1..5`** (`runControl = 0`):
+  - `Q0` (`0..99999`, integral auto-resets when center sensors `480 & bits` hit line — helps pull wide drifts back onto long fast curves), `Q1` (`1..99999`), `Q2` (`0..99999`), `R` (`1..9999`, keep `10` since `lqrSolve` only depends on `Q/R` ratios), `Tf` (`0..200 ms`, derivative LPF), `DT` (`1..1000 ms`, also sets `rpmSetInterval(DT)` during `followLine`), `Max` (`0..255`), `Min` (`0..255` → `-Min` reverse wheel limit).
+- **OLED `Sensor & Safety`**: `sensorSensitivity` (`1..99%`), `lostLine` (`0` = disabled, prevents false `LOST_LINE` stops during apex cuts).
+- **Plan Global & Per-Row (`stopAtIndex 0..150`, max 151 rows)**:
+  - `defaultSpeed` (`0..255`): **dual role** — reverse brake torque (`-defaultSpeed` during `B > 0`) AND wait-for-intersection follow speed. Never leave low (e.g. `52`).
+  - `mode_delay` (`D`): `0=ms`, `1=deg` (odometry turn angle, best for turns), `2=encL mm`, `3=encR mm` (best for straight/arc blasts).
+  - `mode_TA` / `mode_TB`: `0=2×ms` (speed-sensitive), `1=odo mm` (most precise & speed-invariant), `2=encL mm`, `3=encR mm`.
+  - `skipSearch`: when `D>0, TA=0, TB=0` and next row has `sensor_type=0`, firmware skips `"Cari garis"` for seamless slalom chains.
+  - `SB_MODE=1`: detects next intersection directly during `SB` without dropping to `defaultSpeed`.
+  - Fixed by competition server (`defaultPhysics`): `massKg`, `batteryV`, `motorStallTorqueKgCm`, `motorNoLoadRpm`, `gearEfficiency`, `tireMu`, `skidMu`, `comOffsetMm`, `sensorNoise`, `runVariation`.
+
+## 11. CUDA Simulator Performance & Zero-Drift Architecture
+
+- **Eliminate `Vec2R sensorPoly[47]` local-memory spill**: storing 47 points per thread (`376B` FP32 / `752B` FP64) spills to VRAM and crushes occupancy. Instead, inverse-transform each waypoint `(wp.x, wp.y)` into the robot local frame (1 rotation) and reject via a precomputed local AABB before checking the static `__constant__` polygon (rejects 99.9% of waypoints in 4 float comparisons).
+- **Trig hygiene**: use `sincosf()` and avoid redundant `cos/sin` calls inside the 4 kHz (`0.25 ms`) step loop.
+- **Keep GPU saturated**: launch `>= 2,048–4,096` threads per batch on T4 / consumer RTX GPUs (small batches of `200–1,024` leave >75% of SMs idle).
+- **Hybrid precision**: T4 (`sm_75`) & consumer RTX (`sm_86`) run FP64 at 1/32–1/64× of FP32. Run massive exploration in FP32, then perform elite selection, epoch confirmation, and final `N >= 500` benchmarks in **TRUE FP64** (`nvcc -DSIM_REAL=double`, **NEVER** `-DUSE_FP64`).
+
+## 12. Smart Learning Optimizer Design & Newly Caught Pitfalls
+
+- **Coupled-Rescale Zero-Speedup Trap**: mutating `wd/wb/rpm` while scaling `SA` down by `old/new` yields `0.00s` immediate speedup, so new physics candidates fail `+4.0` fitness thresholds and die. **Fix**: spawn **Multi-Island physical seeds** in parallel (e.g. `44/200`, `48/200`, `54/200`, `enableRpm=Off`, `PPR=500`) + apply a small grace speed push (`+3..8%`) on physics mutations.
+- **Telemetry-Guided Targeting & Adaptive Operator Bandit**: log per-row `rowTimeMs[i]` (direct ~60% of speed/split/slalom mutations to Top-15 time-sink rows) and `failIdx` + fail reason (`LOST_LINE` / `SHORTCUT`), and weight mutation operators dynamically by recent improvement success rate.
+- **Unlock All Artificial Mutation Caps**: allow `B` `0..120 ms` (even when `D=0`), allow `D → 0` and `TB → 0`, unlock `mode_delay 0..3`, LQR `Q0 0..5000`, `DT 1..4`, `Tf 0..40`, `Max 150..255`, `Kp 0.5..40`, `zeta 0.71..5.0`.
+- **Complete `hashGenome()` & JSON I/O**: hash and load/save **every** active OLED & LQR field (`wheelDiameterMm`, `wheelbaseMm`, `rpmMultiplierX10`, `encoderPpr`, `enableRpm`, `throttleMode`, `lostLine`, `sensorSensitivity`, `Q0`, `DT`, `Max`, `defaultSpeed`). Never hardcode `38`/`168` in `savePlanJson()` or `loadPlanJson()`.
+- **Mandatory Pre-Flight Assertion**: before ANY cloud GPU job, verify locally (and at start of cloud script): (1) non-default OLED round-trip (`wd/wb/rpm/ppr/sens`), (2) `CUDA_FP64` macro active, (3) `0.00s` parity vs JS simulator, and (4) verified local FP64 speedup.
+
+## 13. Hard Cloud GPU Approval Gate
+
+**NEVER** execute `kaggle kernels push` or launch any remote cloud GPU training job (Kaggle/Colab) until:
+1. All local code edits pass compile, Pre-Flight Assertion, and local FP64 improvement verification (0 cloud quota spent).
+2. The user **explicitly approves** the finalized training plan and gives the go-ahead to launch.
