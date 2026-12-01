@@ -70,3 +70,17 @@ Isolate time-critical gamepad/UART streaming from slow blocking sensors (e.g., `
 | 3 | **`HAL_TIM_PWM_Start()` per loop iteration** | Calling HAL start every tick resets/glitches timer state and wastes CPU | Start PWM/Encoder timers once in `MX_*_Init()` / setup; update duty only via `__HAL_TIM_SET_COMPARE()` |
 | 4 | **ESP32 shared globals & `String` heap fragmentation** | Unprotected cross-core writes + dynamic `String` concat cause torn reads and random Guru Meditation panics | Use `portMUX_TYPE` (`taskENTER_CRITICAL`) or FreeRTOS queues + fixed `char[]` with `snprintf()` |
 | 5 | **Python `serial.Serial()` inside `while True` & unbounded `.append()`** | Re-opening serial every iteration resets DTR/MCU; unbounded lists cause OOM on long runs | Open `serial.Serial` once outside the loop (with try/except reconnect) and store history in `collections.deque(maxlen=N)` |
+
+---
+
+## 6. Arduino/STM32 Blue Pill Non-Blocking State Machine & Wokwi Playwright Verification
+
+- **Compact Non-Blocking `millis()` State Machine (LKS / Embedded Competitions)**:
+  - **Pin Arrays + Single Helper**: Group repetitive outputs (`const int LED[5] = {PA11, PA12, PA15, PB3, PB4};`) and drive them through one helper (`setLED(int jumlah)`) instead of copy-pasting `digitalWrite()` blocks.
+  - **Non-Blocking Timer**: Track `unsigned long prevMillis = 0;` and `if (now - prevMillis >= INTERVAL)` so buttons and analog inputs remain responsive at 100% loop rate (zero `delay(1000)`).
+  - **Edge-Triggered Button Latch**: Guard mode transitions with `sw == LOW && lastSW == HIGH` (plus analog threshold, e.g. `potPct <= 5` / `>= 95`) so holding a button does not re-trigger or reset `step`.
+  - **Lazy `servo.attach()` & Pin Conflicts**: Keep `Servo` detached in `OFF` / Autorun states (`if (!servo.attached()) servo.attach(SERVO_PIN);`). On STM32 Blue Pill, **omit `Serial.begin()`** whenever `PA9` (`USART1_TX`) is wired to `servo1:PWM`.
+- **Headless Playwright Wokwi Verification**:
+  - Load `https://wokwi.com/projects/<id>` with `wait_until="domcontentloaded"` (never `networkidle`, which hangs on Wokwi live sockets).
+  - Open `diagram.json` tab first so both `.ino` and `diagram.json` models load in `window.monaco.editor.getModels()`. Verify `pot1:GND` is wired before testing analog sweeps.
+  - Drive `wokwi-potentiometer` and `wokwi-pushbutton` with real Playwright mouse drag/click (`bounding_box()` + `page.mouse`) rather than synthetic DOM events alone, then read `wokwi-led.value` and `wokwi-servo.angle` to confirm state transitions.
