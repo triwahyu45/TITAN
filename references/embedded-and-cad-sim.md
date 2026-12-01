@@ -8,3 +8,20 @@
 ## 2. Kinematics & CAD-to-Simulation (`FreeCAD` + `MuJoCo`)
 - **Omni / Swerve Kinematics**: Verify wheel angle sign conventions (`atan2(vy, vx)`), chassis-to-wheel velocity matrix symmetry, and motor saturation clamping (`max_rpm`) in unit tests before hardware deployment.
 - **CAD-to-Sim Loop**: Author parametric parts in FreeCAD (`FORGE`) → export clean watertight STEP/STL meshes → normalize inertia/collision geometry in MuJoCo (`MJCF`) and verify joint limits visually.
+
+## 3. Wokwi CLI & `wokwi-cli mcp` Headless Firmware Simulation
+Simulate ESP32, STM32, Arduino, and RP2040 firmware without physical hardware (requires `$WOKWI_CLI_TOKEN` from Wokwi CI Dashboard — never hardcode tokens):
+- **CLI-First (0 idle MCP token overhead)**: Run automated headless firmware simulation, serial console assertions, memory-leak checks, and display UI tests directly via `wokwi-cli` (works with `wokwi.toml` + `diagram.json` after `pio run`).
+- **On-Demand Interactive MCP (`wokwi-cli mcp`)**: Enable only during live interactive virtual-hardware debugging (buttons, sensors, serial monitoring, display inspection):
+  ```json
+  {
+    "mcpServers": {
+      "wokwi": {
+        "command": "wokwi-cli",
+        "args": ["mcp"],
+        "env": { "WOKWI_CLI_TOKEN": "$WOKWI_CLI_TOKEN" }
+      }
+    }
+  }
+  ```
+- **Verification Gate**: Compile with `pio run`, execute the Wokwi simulation scenario, inspect serial logs/assertions (and display captures if OLED/LCD is wired), and confirm zero watchdog resets or heap leaks before flashing real boards.
