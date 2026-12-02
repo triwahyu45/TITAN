@@ -65,3 +65,20 @@ Battle-tested ESP32 C++ driver patterns for omni/transporter robots, IMUs, PCA96
 - **Zero-Mux Dual `0x3C` Bus**: Bind OLED #1 to default `Wire` and OLED #2 to `TwoWire I2C_Dua(1)` (`I2C_Dua.begin(SDA_2, SCL_2)`), both clocked at `800000` Hz (works for both `SSD1306` and `SH1106`).
 - **Symbol Isolation for Multi-Animation Headers**: Wrap identical PROGMEM bitmap headers in C++ namespaces (`namespace Video1 { #include "VideoFrame.h" }`) to avoid duplicate symbol linker errors.
 - **Lockstep Master Clock + TWDT Pitfall**: Pin `TaskOLED1` to Core 0 and `TaskOLED2` to Core 1, both watching a `volatile int globalFrame` incremented in `loop()` via `millis()`. **Hard Rule**: Never comment out `vTaskDelay(1)` inside tight `for(;;)` tasks or ESP32's Task Watchdog Timer (TWDT) will trigger a panic reboot.
+
+---
+
+## 8. Offline-First IoT Metering, NVS Ledger & ADC Battery Sensing
+
+Battle-tested pattern for prepaid/field IoT nodes (ESP32 / XIAO ESP32-C3) that must stay accurate across WiFi outages and power cuts:
+- **Hall-Effect Flow / Pulse ISR**: Increment a `volatile unsigned long pulseCount` inside an `IRAM_ATTR` interrupt (`FALLING`/`RISING`), convert pulses via calibrated `PULSES_PER_LITER` inside a fixed `millis()` window (`200 ms`), and reset safely inside a critical section (`noInterrupts()`/`interrupts()`).
+- **Crash-Safe NVS Reconciliation (`Preferences`)**: Persist cumulative meter total (`totalVolumeM3`), local quota (`saldoInternal`), and unsynced delta (`pemakaianOffline`) to NVS so power loss never resets billing/telemetry; automatically reconcile `pemakaianOffline` when HTTPS REST API reconnects.
+- **Hardware Safety Interlocks**: Gate actuator valves with a physical tamper limit switch + zero-quota cutoff; read battery/supply voltage via `analogReadResolution(12)` + `analogSetAttenuation(ADC_11db)` using a 10-sample average × voltage-divider ratio (`(raw / 4095.0f) * 3.3f * DIVIDER_RATIO`).
+
+---
+
+## 9. ESP32-CAM (AI-Thinker) Brownout-Safe Capture & TLS Photo Upload
+
+- **Disable Brownout False-Resets During TX+Flash Spikes**: Call `WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0)` (with `<soc/soc.h>` & `<soc/rtc_cntl_reg.h>`) at `setup()` start when powering AI-Thinker over marginal 5V rails while WiFi TX + Flash LED (`GPIO 4`) fire simultaneously.
+- **AI-Thinker Pinout**: `PWDN=32, XCLK=0, SIOD=26, SIOC=27, Y9..Y2=[35,34,39,36,21,19,18,5], VSYNC=25, HREF=23, PCLK=22`.
+- **Zero-PSRAM-Leak Rule**: Every `camera_fb_t* fb = esp_camera_fb_get()` MUST be paired with `esp_camera_fb_return(fb)` on every branch (success or error), and stream JPEG bytes in chunks over `WiFiClientSecure` rather than allocating a second full-frame `String` copy in RAM.

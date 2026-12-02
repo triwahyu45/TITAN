@@ -25,3 +25,8 @@ Simulate ESP32, STM32, Arduino, and RP2040 firmware without physical hardware (r
   }
   ```
 - **Verification Gate**: Compile with `pio run`, execute the Wokwi simulation scenario, inspect serial logs/assertions (and display captures if OLED/LCD is wired), and confirm zero watchdog resets or heap leaks before flashing real boards.
+
+## 4. Browser-Based Virtual MCU + Three.js 3D Digital Twin
+For rapid kinematics, flex-sensor, or SCARA/arm prototyping before physical hardware is assembled (bridges **`TITAN`** ↔ **`PRISM`**):
+- Pair a lightweight **Virtual MCU UI** (virtual ADC sliders / sensor inputs + live serial telemetry panel) with a **Three.js GLTF/procedural kinematic viewer** (`OrbitControls` + articulated `THREE.Group` joint hierarchy) inside a single local HTML app.
+- Drive joint angles from the exact same forward/inverse kinematics math and ADC-to-angle calibration curves used in the target ESP32/STM32 firmware, then verify workspace bounds and joint limits visually before flashing.
