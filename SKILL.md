@@ -1,6 +1,6 @@
 ---
 name: TITAN
-description: Robotics, Edge CV & Embedded Systems Ops playbook organized by language and platform — STM32 C HAL, ESP32/Arduino C++ FreeRTOS & drivers (MPU6050/PCA9685/Bluepad32/WS2812 RMT), Linux/NUC Python & ROS2 (V4L2 60fps, vectorized lane tracking, Tustin PID, YOLOv8), Control/Planning/RK4 Sim (PID anti-windup, IMU fusion, Nav2 A*, MCAP, Curriculum RL, FORGE->MuJoCo), and Ichibot/CHIOS C++ Line Follower.
+description: Robotics, Edge CV & Embedded Systems playbook — STM32 HAL, ESP32/FreeRTOS, Linux/NUC ROS2 & YOLOv8, PID/RK4/Nav2/MuJoCo RL, Wokwi CI/MCP, & Ichibot/CHIOS line follower.
 ---
 
 # Titan — Robotics, Edge CV & Embedded Ops
