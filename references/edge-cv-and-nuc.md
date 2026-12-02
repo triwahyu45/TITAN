@@ -44,3 +44,23 @@ integrator = clamp(integrator + 0.5 * Ki * T * (err + prev_err), limMinInt, limM
 diff = -(2.0 * Kd * (meas - prev_meas) + (2.0 * tau - T) * diff) / (2.0 * tau + T)
 out = clamp(Kp * err + integrator + diff, limMin, limMax)
 ```
+
+---
+
+## 7. Ackermann Stanley Steering & 3-Gate YOLO Obstacle Debounce
+
+Battle-tested 1:10 autonomous vehicle control & vision safety layer:
+- **Stanley Kinematics + Anti-Jerk Slew-Rate Limiter (`3.8 deg/frame`)**:
+  - `crosstrack_deg = degrees(atan2(k_e * (offset_cm / 100.0), v_nominal + k_soft))` (`k_e=0.55, k_soft=1.0, v_nominal=1.8 m/s`).
+  - Blend `raw_steer = 0.85 * heading_deg + 0.35 * crosstrack_deg`, clamp per-frame delta to `±max_steer_rate` (`3.8°`), clamp to mechanical wheel limits (`±28°`), and map to physical servo `[0, 180]°` (`servo = 90.0 + wheel_steer_deg`).
+  - **Curvature-Coupled Throttle Profiling**: `severity = min(1.0, abs(steer) / 22.0)` -> `motor_pwm = int(85 - 40 * severity)` (`STRAIGHT_FAST` `<0.25`, `CORNER_MID` `<0.65`, `CORNER_SLOW` `>=0.65`, `EMERGENCY_STOP` -> `0`).
+- **3-Gate Road-Corridor YOLO False-Positive Filter**:
+  1. **Physical Dimension & Horizon Reject**: Drop giant hallucinations (`w > 0.55` or `h > 0.60`), tiny noise (`< 0.03`), and sky/horizon boxes (`by2 < 0.45`).
+  2. **Drivable Corridor Grounding**: Require bottom-center `box_x_px` inside `[l_near - 20px, r_near + 20px]` (fallback central cone `0.28..0.72` if lane lines temporarily lost).
+  3. **Temporal Persistence Debounce**: Require `>= 3` consistent detections inside a `deque(maxlen=6)` before triggering lane-change evasion bias, and hold cooldown frames before releasing.
+
+---
+
+## 8. RPLidar A2M12 Python Quick-Check Pitfall
+
+- **Baudrate Trap**: RPLidar **A2M12** operates at **`baudrate=256000`** (NOT `115200` like A1/A2M8). Always verify `get_info()`, `get_health()`, `get_samplerate()`, and `get_scan_modes()` via `PyRPlidar` before launching Nav2/SLAM nodes, and call `lidar.disconnect()` cleanly so the serial port does not lock.
