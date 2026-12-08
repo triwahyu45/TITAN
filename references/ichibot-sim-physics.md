@@ -142,3 +142,12 @@ Derived from `S`, `T`, `TrackSampler`, `TRACKS`, and `CompetitionTracker` in `ro
 4. **Live Web Physics Parity Check**:
    - Before long optimization runs, verify the live simulator chunk hash (`f3455ebd8e7291ed.js` for physics/runner, `c23157d22cc921ff.js` for firmware/OLED) against the local copy so simulator updates never invalidate offline results.
    - Legal OLED limits verified in `c23157d22cc921ff.js`: `rpmMultiplierX10 ∈ [5, 50]` (`0.5x–5.0x`), `throttleMode ∈ [0, 3]`, `LQR Q0/Q1/Q2 ∈ [0..99999]`, `R ∈ [1..9999]`, `Tf ∈ [0..200]`, `dT ∈ [1..1000]`, `Max/Min ∈ [0..255]`.
+5. **Optimizer Binary Parity (`ichibot-opt-exe-divergence`)**:
+   - When multiple copies of native optimizer binaries (`opt_v2_f64.exe`) exist across workspace `scripts/` and run directories, compare SHA-256 hashes before and after every evolution run, always launch `run_v2_evolution.py` from the exact directory whose binary was audited, and record the binary SHA-256 alongside results.
+6. **Plan-Only JSON Enrichment Before Export (`ichibot-export-from-plan-only-json` / `ichibot-plan-only-export-enrich`)**:
+   - Plan-only candidate JSONs (`{label, plan, robotSettings}`) lack `trail`, `events`, and `result`, causing `render_and_export.py` to fail with `KeyError` (or corrupt mutated exports).
+   - For any passing plan-only candidate: gate across 60 seeds via `simulateRun(plan, seed, 45000, false, rs, {recordTrail: false})` to select the best seed, run 1 final enriched pass (`logEvents: true, recordTrail: true`) into a temporary OS-temp payload `{label, plan, robotSettings, seed, result, trail, events}`, run `render_and_export.py --plan-no <N>`, then delete the temp payload.
+7. **Windows ESM Relative Imports & Isolated `seeds/` Output (`ichibot-shooter-scripts-redirect`)**:
+   - Never run copied shooter/builder `.mjs` scripts directly if they hardcode shared `OUT_DIR` paths or absolute Windows `d:/` imports (`ERR_UNSUPPORTED_ESM_URL_SCHEME`).
+   - Copy scripts into the isolated `seeds/` folder, rewrite imports (both top-level and inline worker strings) to relative paths (`../../../scripts/sim_kompetisi1.mjs`), point `OUT_DIR` to `seeds/`, and keep shared skeleton baselines strictly read-only.
+

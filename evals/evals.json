@@ -1,0 +1,42 @@
+{
+  "skill_name": "titan",
+  "version": "1.0",
+  "evals": [
+    {
+      "id": 1,
+      "type": "positive",
+      "prompt": "Buatkan firmware ESP32 non-blocking pakai FreeRTOS dan millis() untuk baca encoder magnetik AS5600 + kontrol PID motor DC JGA25-370.",
+      "expected_trigger": "titan"
+    },
+    {
+      "id": 2,
+      "type": "positive",
+      "prompt": "Bantu tuning kontrol PID dan strategi belokan robot line follower Ichibot 14-sensor agar stabil di tikungan tajam.",
+      "expected_trigger": "titan"
+    },
+    {
+      "id": 3,
+      "type": "positive",
+      "prompt": "Integrasikan RPLidar A2M12 dengan ROS 2 Nav2 di Intel NUC Ubuntu untuk navigasi robot otonom dan deteksi objek edge.",
+      "expected_trigger": "titan"
+    },
+    {
+      "id": 4,
+      "type": "negative",
+      "prompt": "Decompile file APK Android ini pakai JADX dan bypass SSL pinning-nya pakai Frida untuk analisis paket BLE.",
+      "expected_alternatives": ["xray", "reverse-engineer-anything"]
+    },
+    {
+      "id": 5,
+      "type": "negative",
+      "prompt": "Desain gearbox bevel gear parametrik 3D di FreeCAD/Inventor lalu export ke STEP dan cek interference assembly-nya.",
+      "expected_alternatives": ["forge", "cad"]
+    },
+    {
+      "id": 6,
+      "type": "task",
+      "prompt": "Sebutkan aturan wajib arsitektur loop untuk firmware mikrokontroler STM32/ESP32 pada proyek robotika.",
+      "expected_output": "Melarang keras pemakaian blocking delay(), mewajibkan non-blocking millis()/micros(), state machine, atau FreeRTOS tasks, serta menjaga fallback WiFi otomatis bila memakai IoT."
+    }
+  ]
+}
