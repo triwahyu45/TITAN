@@ -1,6 +1,6 @@
 ---
 name: titan
-description: "Robotics, Edge CV & Embedded playbook covering STM32 HAL, ESP32/FreeRTOS (Omni FOC, Dual-OLED, NVS, ESP32-CAM), ROS 2, edge CV, Ackermann/Stanley, RPLidar, PID/Nav2/MuJoCo RL, Wokwi CI, and Ichibot line followers. NOT for APK/BLE RE (xray)."
+description: "Robotics, Edge CV & Embedded playbook covering STM32 HAL, ESP32/FreeRTOS (Omni FOC, Dual-OLED, NVS, ESP32-CAM), ROS 2, edge CV, Ackermann/Stanley, RPLidar, PID/Nav2/MuJoCo RL, Wokwi CI, Ichibot, and IDLineBot line followers. NOT for APK/BLE RE (xray)."
 license: MIT
 compatibility: Python 3.10+, PlatformIO/Arduino/STM32Cube, ROS 2 (Humble/Jazzy), Linux/Windows
 ---
@@ -21,6 +21,7 @@ End-to-end field playbook for autonomous robots, edge vision nodes, and microcon
 | **Control, Planning & Sim (`Python/NumPy` & `FORGE`→MuJoCo)** | [`references/robotics-sim-and-control.md`](references/robotics-sim-and-control.md), [`references/embedded-and-cad-sim.md`](references/embedded-and-cad-sim.md) | Line follower boom/rollover physics, PID anti-windup & `alpha=0.25` D-filter, IMU fusion, Nav2 Smac-2D A*, MCAP, `500 Hz` NumPy RK4, Curriculum RL, & FreeCAD→MuJoCo |
 | **Mechanical Design for Robots (3D-printed swerve/drivetrains, Inventor)** | `FORGE` → [`forge/references/compact-robotics-2d-first-and-fdm-dfm.md`](../forge/references/compact-robotics-2d-first-and-fdm-dfm.md), [`forge/references/inventor-com-and-mcp.md`](../forge/references/inventor-com-and-mcp.md) | 2D-first 1:1 layout (envelope, motor/cable clearance, Z stack-up, ramp breakover), support-free PETG DFM, coaxial differential reduction/torque math, Inventor COM/MCP automation |
 | **Ichibot / CHIOS (`C++` Line Follower)** | [`references/ichibot-chios-firmware.md`](references/ichibot-chios-firmware.md), [`references/ichibot-plan-and-sensors.md`](references/ichibot-plan-and-sensors.md), [`references/ichibot-sim-physics.md`](references/ichibot-sim-physics.md), [`references/ichibot-ultimate5-max-docs.md`](references/ichibot-ultimate5-max-docs.md), [`references/lf-lqr-control-theory-and-tuning.md`](references/lf-lqr-control-theory-and-tuning.md) | 14-sensor curved arc, complete legal OLED/Plan knobs (`wd/wb/rpm/PPR/enableRpm/lostLine/mode_delay/LQR`), `.xlsx` backup, 4 kHz tire-slip simulator, anti-spill CUDA kernel & hybrid FP32/FP64 architecture, telemetry-guided Multi-Island optimizer, pro tuning protocol (train/val/test, CRN, LCB), Pre-Flight & Cloud GPU Approval Gate |
+| **IDLineBot / IDLineBot OS (`ESP32-S3/S2/C3` & Sim)** | [`references/idlinebot-simulator-and-os.md`](references/idlinebot-simulator-and-os.md) | ST7789 240×240 TFT OS (`M00–M15` × `P:000–P:120` × `CP 00–15`), 18 `SET CONFIG` menus, 16 IR + Hybrid Analog Error (`ANALOG/SMOTH`), 7× `PID/LQR` + `LPF` slots, Newton-2D/Kinematika simulator physics, Blockly blocks, Web Serial & 7-target ESP32 Web Flasher, comparison vs Ichibot |
 
 ---
 
