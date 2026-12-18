@@ -1,6 +1,6 @@
 # TITAN — Robotics, Edge CV & Embedded Systems Ops
 
-![TITAN robotics project - Hermes autonomous car](social-preview.jpg)
+![TITAN preview](social-preview.jpg)
 
 AI Agent Skill for **Antigravity**, **Claude Code**, and **OpenAI Codex**. Field playbook for Linux/NUC ROS2, omni/swerve kinematics, YOLOv8/OpenCV FPS optimization, ESP32/STM32 PlatformIO serial & OLED workflows, and FreeCAD-to-MuJoCo simulation.
 
