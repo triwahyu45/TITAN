@@ -47,3 +47,7 @@ git clone https://github.com/triwahyu45/TITAN.git ~/.claude/skills/TITAN
 ## When to Trigger / Search Keywords
 
 `titan`, `ros2`, `yolov8`, `opencv fps`, `esp32`, `stm32`, `freertos`, `odometry`, `pid`, `imu`, `a*`, `mcap`, `rk4`, `curriculum learning`, `reinforcement learning`, `quadruped`, `bluepad32`, `pca9685`, `ws2812 rmt`, `can bus`, `v4l2`, `lane tracker`, `tustin pid`, `platformio`, `wokwi`, `wokwi-cli`, `omni kinematics`, `swerve`, `mujoco`, `nuc`, `ichibot`, `chios`, `line follower`, `lqr`, `plan/index`
+
+## Optional support
+
+ARSENAL skills are free and open source under the MIT License. If you'd like to support maintenance, use [Trakteer](https://trakteer.id/triwahyu45) or [Saweria](https://saweria.co/triwahyu45).

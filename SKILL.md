@@ -33,6 +33,8 @@ Before declaring any robotics, CV, or embedded task done:
 2. For CAD-to-MuJoCo assets, visually inspect rendered simulation frames to verify collision meshes and joint limits.
 3. Check sizing offline with [calc_robotics.py](scripts/calc_robotics.py): `python -B scripts/calc_robotics.py torque --payload-g 250 --arm-cm 10 --arm-mass-g 80 --rated-kgcm 6 --json`. Run `--help` for battery, LED, divider, sonar, servo PWM, and planar IK.
 
+Optional support: [Trakteer](https://trakteer.id/triwahyu45) or [Saweria](https://saweria.co/triwahyu45).
+
 ## Updates & Feedback (Optional)
 
 - **Weekly update check (read-only):** At most every 7 days, if `~/.config/arsenal/check_updates.py` exists, run `python -B ~/.config/arsenal/check_updates.py --quiet` (zero telemetry, never auto-overwrites; disable with `--disable`).
