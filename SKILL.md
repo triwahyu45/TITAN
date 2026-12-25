@@ -12,6 +12,7 @@ End-to-end field playbook for autonomous robots, edge vision nodes, and microcon
 ---
 
 ## Routing Matrix by Language & Platform
+- **Golden Starter**: [`templates/pid_chassis_starter.cpp`](templates/pid_chassis_starter.cpp) (portable non-blocking ESP32/STM32 PID + omni/line-follower loop stub).
 
 | Language / Platform | Sub-Module(s) | Key Coverage |
 | :--- | :--- | :--- |
