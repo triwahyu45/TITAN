@@ -52,15 +52,15 @@ dependencies {
 
 ---
 
-## 2. Minimal Publisher / Subscriber & Phone IMU Node
+## 2. Starter Code & Phone IMU Node
 
-- **Publisher pattern:** create `new ROS2Node("android_node")` in `onCreate()`, declare `new ROS2Topic<>("/android/hello", std_msgs.String_.class)`, call `node.createPublisher(topic)`, and publish from a background thread (stop when `node.isClosed()`).
-- **Subscriber pattern:** `node.createSubscriptionSampler(topic, msg -> runOnUiThread(() -> textView.setText(msg.getData())))` — ROS callbacks run off the UI thread.
-- **Phone IMU (`TYPE_ROTATION_VECTOR` → `geometry_msgs.PoseStamped`):**
-  - Register `SensorManager.SENSOR_DELAY_GAME` in `onCreate()` and unregister in `onDestroy()`.
-  - Watch the optional 4th element on older devices: `SensorManager.getQuaternionFromVector(q, event.values)` avoids missing `w` when `event.values.length == 3` (`q` is `[w, x, y, z]`).
-  - Always set `header.frameId` and `header.stamp` (`sec` / `nanosec`).
-  - Note: publishing `TYPE_ROTATION_VECTOR` fills orientation; if you need linear accel/angular velocity, publish `sensor_msgs.Imu`.
+- **Ready-to-use Java starter:** [`templates/jros2_android_imu_activity.java`](../templates/jros2_android_imu_activity.java) — complete `MainActivity` combining:
+  - `MulticastLock` acquire/release for Android Wi-Fi DDS discovery.
+  - `/android/hello` string publisher (`std_msgs.String_`) on a background thread (`1 Hz`).
+  - `/chatter` subscriber updating UI safely via `runOnUiThread(...)`.
+  - `/phone/pose` IMU publisher (`TYPE_ROTATION_VECTOR` → `geometry_msgs.PoseStamped`) using `SensorManager.getQuaternionFromVector(q, event.values)` (`q` is `[w, x, y, z]`) + `header.frameId` / `header.stamp`.
+  - Clean `onDestroy()` teardown (interrupt thread, unregister sensor, `node.close()`, release lock).
+- Note: `TYPE_ROTATION_VECTOR` covers orientation only; use `sensor_msgs.Imu` if your robot also needs angular velocity and linear acceleration.
 
 ---
 
