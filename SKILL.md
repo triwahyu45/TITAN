@@ -1,6 +1,6 @@
 ---
 name: titan
-description: "Robotics, Edge CV & Embedded playbook covering STM32 HAL, ESP32/FreeRTOS (Omni FOC, Dual-OLED, NVS, ESP32-CAM), ROS 2, edge CV, Ackermann/Stanley, RPLidar, PID/Nav2/MuJoCo RL, Wokwi CI, and competition line followers. NOT for APK/BLE RE (xray)."
+description: "Robotics, Edge CV & Embedded playbook covering STM32 HAL, ESP32/FreeRTOS (Omni FOC, Dual-OLED, NVS, ESP32-CAM), ROS 2, edge CV, Ackermann/Stanley, RPLidar, PID/Nav2/MuJoCo RL, Wokwi CI, and competition line followers. Use when writing firmware, tuning PID/control, building ROS 2/edge CV pipelines, or running sim-to-real checks. NOT for APK/BLE RE (xray)."
 license: MIT
 compatibility: Python 3.10+, PlatformIO/Arduino/STM32Cube, ROS 2 (Humble/Jazzy), Linux/Windows
 ---
@@ -28,6 +28,18 @@ End-to-end field playbook for autonomous robots, edge vision nodes, and microcon
 | **ROS 2 on Android (`jros2`, No ROS Install)** | [`references/ros2-android-jros2.md`](references/ros2-android-jros2.md), [`templates/jros2_android_imu_activity.java`](templates/jros2_android_imu_activity.java) | Native Java/Android ROS 2 pub/sub + phone IMU starter (`TYPE_ROTATION_VECTOR` → `PoseStamped`), Gradle/desugaring/manifest setup, `runOnUiThread()` & `onDestroy()` lifecycle rules, and Android Wi-Fi multicast / `ROS_STATIC_PEERS` / USB-tether fixes |
 
 ---
+
+## Quick Workflow
+
+1. Size hardware first offline with `python -B scripts/calc_robotics.py` (torque, battery, divider, servo PWM, IK).
+2. Copy [`templates/pid_chassis_starter.cpp`](templates/pid_chassis_starter.cpp) (or `templates/jros2_android_imu_activity.java`) and keep loops non-blocking (`millis()` / FreeRTOS, zero `HAL_Delay`).
+3. Enforce physical safety guards: speed caps, `try/finally` park-before-torque-off, and watchdog/E-stop checks.
+4. Build/flash/test on real hardware or Wokwi/MuJoCo and inspect live serial output or rendered sim frames.
+
+## Example Prompt → Output
+
+- *Prompt:* "Size a servo for a 250 g payload at 10 cm and scaffold a non-blocking PID loop."
+- *Output:* `calc_robotics.py torque --payload-g 250 --arm-cm 10 --arm-mass-g 80 --rated-kgcm 6 --json` verdict + adapted `pid_chassis_starter.cpp`.
 
 ## Mandatory Self-Audit & Revise-Before-Delivery Gate
 
