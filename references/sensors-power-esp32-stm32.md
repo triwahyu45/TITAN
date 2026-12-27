@@ -28,11 +28,12 @@ Compact engineering synthesis of live HTTP-verified manufacturer PDFs & standard
 - **`TWDT` vs `IWDT`:** tight high-priority loops (`taskYIELD()` alone is NOT enough!) starve idle task → `TWDT` reset. Block on ticks/events; never disable/feed WDT to mask starvation.
 
 ## 4. STM32 Determinism (AN4013, AN4776, DMA, Cache, NVIC)
-- **Exact Timer Frequency:** edge `f_PID = f_TIM / ((PSC+1)(ARR+1))`; **center-aligned PWM** `f_PWM = f_TIM / (2(PSC+1)(ARR+1))`. Enable `ARPE`/`OCxPE` preload; use dedicated timer (not `SysTick`) for PID.
+- **Exact PWM Frequency (RM0090):** edge period is `(PSC+1)(ARR+1)` timer-clock ticks. Center-aligned counting traces `0 → ARR → 0`, a period of `(PSC+1)·2·ARR` ticks. At 84 MHz, PSC=83, ARR=999, `stm32_timer_hz` gives 1000.000 Hz edge and 500.5005005 Hz center.
+- **Update events:** center alignment supplies a repetition-counter opportunity at both ARR and zero, versus once per PWM period in edge alignment. On RCR-capable timers with counter-driven updates enabled, one UEV occurs every `RCR+1` opportunities in steady state. Choose the PID trigger separately and use `ARPE`/`OCxPE` preload.
 - **Hardware Encoder Mode 3 (`RM0090`):** `TIMx_SMCR.SMS = 011` (X4) + `ICxF` filter; prefer **32-bit `TIM2`/`TIM5`**. Signed wrap delta: `int32_t d = (int32_t)((uint32_t)TIM2->CNT - last)`.
 - **UART Variable Frames:** circular DMA + **`HAL_UARTEx_ReceiveToIdle_DMA()`** → handle in **`HAL_UARTEx_RxEventCallback()`** (not `RxCpltCallback`), abort+restart on `FE`/`ORE`.
 - **Cortex-M7 D-Cache (`AN4839`, F7/H7):** prefer **MPU Non-Cacheable** SRAM for DMA buffers; otherwise 32-byte aligned + `SCB_CleanDCache_by_Addr` (TX) / `SCB_InvalidateDCache_by_Addr` (RX).
-- **FreeRTOS NVIC (`BASEPRI`):** force **`NVIC_PRIORITYGROUP_4`** (0 subpriority bits) + `configASSERT()`. ISR `< configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY` = zero-latency (**no `*FromISR()`!**); `>=` = RTOS-safe.
+- **FreeRTOS NVIC (`BASEPRI`):** `stm32_basepri_shift(lib_prio, prio_bits)` computes `lib_prio << (8 - prio_bits)` (5 → 0x50 with four bits). Zero BASEPRI disables this masking threshold. On STM32 parts with four priority bits, use **`NVIC_PRIORITYGROUP_4`** (0 subpriority bits) + `configASSERT()`. ISR `< configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY` = zero-latency (**no `*FromISR()`!**); `>=` = RTOS-safe.
 - **HAL vs LL (`UM1725`):** **HAL** for CubeMX init/middleware, **LL/direct registers** (`TIMx->CNT`, `CCR1`) inside 1–20 kHz ISRs — never mutate HAL state from LL on the same peripheral.
 
 ## 5. Verified Primary Sources
