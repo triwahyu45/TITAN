@@ -2,6 +2,22 @@
 
 Cakupan konsep mengikuti Marion & Thornton, *Classical Dynamics of Particles and Systems*, edisi ke-5, bab 6–7. Contoh dan prosedur di sini ditulis untuk robotika.
 
+## Ringkasan Intuisi Cepat (Ramah Pemula & Tim)
+
+Kalau belum pernah belajar fisika analitik, pegang 4 analogi ini dulu sebelum masuk rumus:
+
+- **Kalkulus Variasi (`Bab 6`):** cara mencari *kurva/lintasan terbaik* (bukan cuma satu titik maksimum). Di robotika, inilah dasar mencari jalur tercepat/paling hemat energi (**LQR / MPC / trajectory optimization**).
+- **Lagrangian (`L = T - U`):** daripada pusing menggambar gaya normal/gesek sendi pakai Newton (`F = ma`), cukup tulis **energi gerak (`T`)** dikurangi **energi posisi (`U`)**. Persamaan gerak semua sendi keluar otomatis.
+- **Pengali Lagrange (`λ`):** trik matematika untuk memasukkan aturan fisik (mis. roda tidak selip atau ujung lengan terkunci) sekaligus menghitung besar gaya reaksinya tanpa menebak.
+- **Hamiltonian (`H`):** mengubah persamaan gerak jadi pasangan posisi + momentum `(q, p)` — bentuk ini langsung nyambung ke **state-space `ẋ = Ax + Bu`** yang dipakai kontrol modern di atas PID.
+
+**Urutan belajar praktis (biar tidak tenggelam di rumus):**
+1. Pahami beda *error-only PID* vs *feedforward gravitasi/inersia* (tahu torsi yang dibutuhkan sebelum error muncul).
+2. Latihan satu sendi dulu: **pendulum 1-DOF** pakai `L = T - U` (cocokkan hasilnya dengan Newton).
+3. Jalankan `templates/euler_lagrange_robotics.py --self-test` dan lihat bagaimana matriks `M(q), C(q, q̇), G(q)` muncul otomatis untuk lengan 2-DOF.
+4. Uji **keseimbangan energi (`H = T + U`)** sebagai detektor bug simulator sebelum percaya hasil simulasi.
+5. Baru masuk linearisasi sekitar titik setimbang `(A, B)` lalu lanjut ke [panduan tuning LQR TITAN](lf-lqr-control-theory-and-tuning.md).
+
 ## Dari PID ke model-based control
 
 PID mengoreksi tracking error. Model dinamika juga memperkirakan torsi untuk mengangkat payload, mempercepat link, dan melawan coupling antarsendi.
