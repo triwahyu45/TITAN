@@ -12,7 +12,7 @@ Given **wheelbase** $L$ (front-to-rear axle distance), **track width** $W$ (left
 - **Outer front wheel angle:** $\delta_{\text{out}} = \arctan\!\left(\dfrac{L}{R + W/2}\right)$
 - **Exact Ackermann identity:** $\cot(\delta_{\text{out}}) - \cot(\delta_{\text{in}}) = \dfrac{W}{L}$
 - **Rear-wheel speed ratio** (electronic differential / dual rear motors):
-  - $v_{\text{in}} = v \cdot \dfrac{R - W/2}{R}$, $v_{\text{out}} = v \cdot \dfrac{R + W/2}{R}$
+  - Inner speed `v_in = v * (R - W/2) / R`, outer speed `v_out = v * (R + W/2) / R`.
 - **Front steering-arm geometry (the rear-axle midpoint rule):**
   - Draw a line from each front kingpin pivot to the **midpoint of the rear axle** (`(0, 0)`). Align the steering arms along those lines to approximate true Ackermann angles with a single rigid tie rod:
   - $\theta_{\text{arm}} = \arctan\!\left(\dfrac{W}{2L}\right)$ (inward toe angle of each rear-facing arm).

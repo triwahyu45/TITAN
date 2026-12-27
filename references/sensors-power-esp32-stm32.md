@@ -2,6 +2,8 @@
 
 Compact engineering synthesis of live HTTP-verified manufacturer PDFs & standards (`2026-12-27`). Runnable calculators/tests: [`templates/mobile_robotics_primitives.py`](../templates/mobile_robotics_primitives.py).
 
+Firmware starters: [ESP-IDF SMP + PCNT](../templates/esp32_smp_pcnt_control.cpp) and [STM32 HAL timer encoder + UART DMA](../templates/stm32_timer_enc_dma_template.c).
+
 ## 1. VL53L0X ToF & Encoders
 - **VL53L0X Profiles (`DS11555`):** default `30 ms` · high-speed `20 ms` (`1.2 m, ±5%`) · high-accuracy `200 ms` (`1.2 m, <±3%`) · long-range `33 ms` (`2.0 m`, dark/no IR). Default 7-bit I2C addr **`0x29`** (`0x52`W/`0x53`R), `t_BOOT ≤ 1.2 ms`.
 - **Multi-Sensor `XSHUT` Enumeration:** hold all `XSHUT` LOW → release one → wait `t_BOOT` → init & set new addr (volatile! re-run every reset) → verify `ACK` before next sensor. Stagger ranging to avoid mutual 940 nm IR crosstalk. Verify breakout level-shifting (`VL53L0X` core = 2.8 V).
