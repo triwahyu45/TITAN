@@ -1,0 +1,4 @@
+interface:
+  display_name: "TITAN"
+  short_description: "Design, size, and verify robots and embedded systems."
+  brand_color: "#10B981"
