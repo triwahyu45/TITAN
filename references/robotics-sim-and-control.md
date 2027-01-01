@@ -65,3 +65,28 @@ Field-verified control-theory, navigation, telemetry, and pre-hardware `Python/N
   - Pair terminal goal reward with dense progress/stability shaping + torque and action-rate penalties.
   - Add domain randomization (friction, mass, motor lag) **only after** the base curriculum clears the target obstacle.
   - Offload heavy MuJoCo / MJX PPO training runs to **`NOVA`** (free Colab T4/L4 GPU).
+
+---
+
+## 8. Robotics Simulator Picker — MuJoCo vs Isaac Sim (+ Lab) vs Gazebo Sim
+
+Choose the simulator by task, ROS 2 stack, and GPU budget — teams often pair **two** simulators rather than picking one forever.
+
+| Simulator | Core Strength | Sensors & Ecosystem | Hardware Floor | When to Pick |
+| :--- | :--- | :--- | :--- | :--- |
+| **MuJoCo** *(open-source, Apache-2.0)* | Fast, accurate **contact physics** for articulated/jointed robots (arms, humanoids, quadrupeds) | Lightweight MJCF (`model.xml`), MJX GPU option, MuJoCo Playground | **CPU laptop is enough** (runs cleanly without discrete GPU) | First-principles dynamics, control/IK tuning, rapid policy cross-checks, low-spec dev machines |
+| **NVIDIA Isaac Sim + Isaac Lab** *(Omniverse / OpenUSD)* | Photorealistic **RTX camera & LiDAR** + massively parallel GPU RL (thousands of envs at once) | OpenUSD / SimReady assets, Isaac Lab RL, synthetic vision datasets | **Heavy:** Ubuntu 22.04/24.04 or Win 11, **32 GB RAM** min (`64 GB` good), **RTX 4080 (16 GB VRAM)** min (`RTX 5080` good, `RTX PRO 6000 Blackwell` ideal), `500 GB SSD` (`1 TB NVMe` ideal) | Large-scale GPU RL, vision-heavy sim-to-real, warehouse/factory digital twins |
+| **Gazebo Sim** *(open-source, Apache-2.0)* | Default **ROS 2** pairing (`ros2 topic`, `/camera`, `/navsat` GPS, LiDAR) | URDF/SDF, `ros_gz_bridge`, Nav2/MoveIt 2 integration | Moderate laptop/desktop (CPU + modest GPU) | Mobile robots, ROS 2 node/SLAM/Nav2 testing, GPS/LiDAR/camera system checks before hardware |
+
+### Hardware & Version Notes (NVIDIA Isaac Sim 5.1 Docs)
+- **CPU:** Intel Core i7 (7th Gen+) / AMD Ryzen 5 (`4` cores min, `8` good, `16` ideal).
+- **VRAM warning:** GPUs under `16 GB VRAM` may struggle with complex scenes rendering `> 16 MP/frame` or heavy Isaac Lab workloads.
+- **Drivers:** Match the exact validated driver branch in `docs.isaacsim.omniverse.nvidia.com` for your installed release (e.g., `580.65.06` Linux / `580.88` Windows for Isaac Sim 5.1).
+- **No RTX 4080?** Stay on **MuJoCo** (laptop CPU) + **Gazebo Sim** for ROS 2, and offload MJX/PPO training via **`NOVA`** (cloud GPU).
+
+### Sim-to-Sim-to-Real Dual-Simulator Pattern (Unitree Go2 / Legged Flow)
+1. **Train at scale:** Run thousands of parallel RL rollouts in **Isaac Sim / Isaac Lab** on GPU.
+2. **Cross-validate physics (sim-to-sim):** Replay the trained policy in **MuJoCo** to catch contact/solver overfitting before touching hardware.
+3. **Deploy:** Test on real robot hardware only after passing both simulators + safety checks (see [`robot-safety-power-and-sim2real.md`](robot-safety-power-and-sim2real.md)).
+
+*Distilled from Alloy Robotics (`MuJoCo vs Isaac Sim vs Gazebo`) and verified against NVIDIA Isaac Sim 5.1 system requirements.*
